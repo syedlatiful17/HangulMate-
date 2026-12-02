@@ -88,9 +88,4 @@ Scan the QR code with Expo Go on Android. For an iOS simulator, use a Mac with X
 5. Implement real spaced-repetition scheduling and sync queue.
 6. Add notifications, biometric sign-in, tests, accessibility, and store builds.
 
-## Reference docs
-- Expo project creation: https://docs.expo.dev/get-started/create-a-project/
-- Expo SQLite: https://docs.expo.dev/versions/latest/sdk/sqlite/
-- Expo Speech: https://docs.expo.dev/versions/latest/sdk/speech/
-- Supabase + Expo: https://supabase.com/docs/guides/getting-started/quickstarts/expo-react-native
 >>>>>>> 7b67b3e9cf92b66050e1030c6a0d1641968bef2b
