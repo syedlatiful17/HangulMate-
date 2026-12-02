@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 *.iml
 .gradle
 .kotlin
@@ -26,3 +27,13 @@ node_modules/
 .aistudio/
 .gradle/
 build/
+=======
+node_modules/
+.expo/
+dist/
+.env
+*.jks
+*.p8
+*.p12
+*.key
+>>>>>>> 7b67b3e9cf92b66050e1030c6a0d1641968bef2b
