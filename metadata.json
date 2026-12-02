@@ -1,0 +1,6 @@
+{
+  "name": "HangulMate",
+  "description": "AI-Powered Korean Language & Cultural Survival Companion featuring Survival Missions, Mistake DNA, Social Decoder, SRS Flashcards, Trilingual Dictionary, and Gemini AI Tutor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

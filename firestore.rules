@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdminEmail() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'latifulakhter@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isBootstrappedAdminEmail()
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAdminRecord(data, adminId) {
+      return data.userId == adminId &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role == 'ADMIN' &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('role' in data) || data.role in ['USER', 'ADMIN']) &&
+             (!('accountStatus' in data) || data.accountStatus in ['ACTIVE', 'DEACTIVATED']) &&
+             data.nativeLanguage in ['EN', 'BN'] &&
+             data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 10000000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 2000 &&
+             data.lastStudyDayKst is string && data.lastStudyDayKst.size() <= 20 &&
+             data.dnaScore is int && data.dnaScore >= 0 && data.dnaScore <= 100 &&
+             data.biometricEnabled is bool &&
+             data.reminderEnabled is bool &&
+             (!('completedMissionsCount' in data) || (data.completedMissionsCount is int && data.completedMissionsCount >= 0 && data.completedMissionsCount <= 500)) &&
+             (!('masteredFlashcardsCount' in data) || (data.masteredFlashcardsCount is int && data.masteredFlashcardsCount >= 0 && data.masteredFlashcardsCount <= 10000)) &&
+             (!('quizzesCompletedCount' in data) || (data.quizzesCompletedCount is int && data.quizzesCompletedCount >= 0 && data.quizzesCompletedCount <= 100000)) &&
+             (!('registrationDate' in data) || (data.registrationDate is timestamp && data.registrationDate <= request.time)) &&
+             (!('lastLoginAt' in data) || (data.lastLoginAt is timestamp && data.lastLoginAt <= request.time)) &&
+             (!('lastActivityAt' in data) || (data.lastActivityAt is timestamp && data.lastActivityAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isOwnerProfileUpdate(userId) {
+      return isOwner(userId) &&
+             (!('accountStatus' in existing()) || existing().accountStatus == 'ACTIVE') &&
+             incoming().userId == existing().userId &&
+             incoming().createdAt == existing().createdAt &&
+             (!('registrationDate' in existing()) || incoming().registrationDate == existing().registrationDate) &&
+             (!('role' in existing())
+               ? (!('role' in incoming()) || incoming().role == 'USER')
+               : incoming().role == existing().role) &&
+             (!('accountStatus' in existing())
+               ? (!('accountStatus' in incoming()) || incoming().accountStatus == 'ACTIVE')
+               : incoming().accountStatus == existing().accountStatus) &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'email', 'displayName', 'role', 'accountStatus',
+               'registrationDate', 'lastLoginAt', 'lastActivityAt',
+               'nativeLanguage', 'xpPoints', 'dailyStreak', 'dailyGoalXp',
+               'lastStudyDayKst', 'dnaScore', 'biometricEnabled', 'reminderEnabled',
+               'completedMissionsCount', 'masteredFlashcardsCount', 'quizzesCompletedCount',
+               'updatedAt'
+             ]);
+    }
+
+    function isAdminProfileUpdate() {
+      return isAdmin() &&
+             incoming().userId == existing().userId &&
+             incoming().createdAt == existing().createdAt &&
+             (!('registrationDate' in existing()) || incoming().registrationDate == existing().registrationDate) &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'email', 'displayName', 'role', 'accountStatus',
+               'nativeLanguage', 'xpPoints', 'dailyStreak', 'dailyGoalXp',
+               'lastStudyDayKst', 'dnaScore', 'biometricEnabled', 'reminderEnabled',
+               'completedMissionsCount', 'masteredFlashcardsCount', 'quizzesCompletedCount',
+               'lastLoginAt', 'lastActivityAt', 'updatedAt'
+             ]);
+    }
+
+    function isValidFlashcardProgress(data, userId, phraseId) {
+      return data.userId == userId &&
+             data.phraseId == phraseId &&
+             data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 10000 &&
+             data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650 &&
+             data.easeFactor is number && data.easeFactor >= 1.0 && data.easeFactor <= 5.0 &&
+             data.lastRating in ['HARD', 'GOOD', 'EASY', 'NEW'] &&
+             data.nextReviewEpochMs is int && data.nextReviewEpochMs >= 0 &&
+             data.mastered is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMistakeRecord(data, userId) {
+      return data.userId == userId &&
+             data.phraseId is string && data.phraseId.size() >= 1 && data.phraseId.size() <= 128 &&
+             data.hangul is string && data.hangul.size() >= 1 && data.hangul.size() <= 200 &&
+             data.english is string && data.english.size() >= 1 && data.english.size() <= 200 &&
+             data.bengali is string && data.bengali.size() >= 1 && data.bengali.size() <= 200 &&
+             data.category in ['HONORIFICS', 'PARTICLES', 'SURVIVAL', 'NUMBERS'] &&
+             data.errorCount is int && data.errorCount >= 1 && data.errorCount <= 1000 &&
+             data.resolved is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMissionProgress(data, userId, missionId) {
+      return data.userId == userId &&
+             data.missionId == missionId &&
+             data.completedSteps is int && data.completedSteps >= 0 && data.completedSteps <= 50 &&
+             data.totalSteps is int && data.totalSteps >= 1 && data.totalSteps <= 50 &&
+             data.completed is bool &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizResult(data, userId) {
+      return data.userId == userId &&
+             data.quizType in ['DAILY_ARENA', 'MISTAKE_DNA'] &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 50 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSuggestedPhrase(data, userId) {
+      return data.userId == userId &&
+             data.hangul is string && data.hangul.size() >= 1 && data.hangul.size() <= 200 &&
+             data.romanization is string && data.romanization.size() <= 200 &&
+             data.english is string && data.english.size() >= 1 && data.english.size() <= 200 &&
+             data.bengali is string && data.bengali.size() >= 1 && data.bengali.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(adminId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'role', 'grantedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'role', 'grantedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAdminRecord(incoming(), adminId) &&
+                       (isAdmin() || (isOwner(adminId) && isBootstrappedAdminEmail()));
+
+      allow update: if isValidId(adminId) &&
+                       isAdmin() &&
+                       isValidAdminRecord(incoming(), adminId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'grantedBy', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'role', 'accountStatus',
+                         'nativeLanguage', 'xpPoints', 'dailyStreak', 'dailyGoalXp',
+                         'lastStudyDayKst', 'dnaScore', 'biometricEnabled', 'reminderEnabled',
+                         'registrationDate', 'lastLoginAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'role', 'accountStatus',
+                         'nativeLanguage', 'xpPoints', 'dailyStreak', 'dailyGoalXp',
+                         'lastStudyDayKst', 'dnaScore', 'biometricEnabled', 'reminderEnabled',
+                         'completedMissionsCount', 'masteredFlashcardsCount', 'quizzesCompletedCount',
+                         'registrationDate', 'lastLoginAt', 'lastActivityAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (incoming().role == 'USER' || isBootstrappedAdminEmail()) &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       resource != null &&
+                       isValidUserProfile(incoming(), userId) &&
+                       (isAdminProfileUpdate() || isOwnerProfileUpdate(userId));
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || (isAdmin() && userId != request.auth.uid));
+
+      match /flashcard_progress/{phraseId} {
+        allow get: if isValidId(phraseId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(phraseId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'phraseId', 'repetitions', 'intervalDays',
+                           'easeFactor', 'lastRating', 'nextReviewEpochMs', 'mastered',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'phraseId', 'repetitions', 'intervalDays',
+                           'easeFactor', 'lastRating', 'nextReviewEpochMs', 'mastered',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFlashcardProgress(incoming(), userId, phraseId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(phraseId) &&
+                         isValidFlashcardProgress(incoming(), userId, phraseId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().phraseId == existing().phraseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'repetitions', 'intervalDays', 'easeFactor', 'lastRating',
+                           'nextReviewEpochMs', 'mastered', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(phraseId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /mistakes/{mistakeId} {
+        allow get: if isValidId(mistakeId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'phraseId', 'hangul', 'english', 'bengali',
+                           'category', 'errorCount', 'resolved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'phraseId', 'hangul', 'english', 'bengali',
+                           'category', 'errorCount', 'resolved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMistakeRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mistakeId) &&
+                         isValidMistakeRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().phraseId == existing().phraseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'errorCount', 'resolved', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(mistakeId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /missions/{missionId} {
+        allow get: if isValidId(missionId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(missionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'missionId', 'completedSteps', 'totalSteps',
+                           'completed', 'xpEarned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'missionId', 'completedSteps', 'totalSteps',
+                           'completed', 'xpEarned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMissionProgress(incoming(), userId, missionId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(missionId) &&
+                         isValidMissionProgress(incoming(), userId, missionId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().missionId == existing().missionId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completedSteps', 'completed', 'xpEarned', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(missionId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /quiz_results/{resultId} {
+        allow get: if isValidId(resultId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resultId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'quizType', 'scorePercent', 'correctCount',
+                           'totalQuestions', 'xpEarned', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'quizType', 'scorePercent', 'correctCount',
+                           'totalQuestions', 'xpEarned', 'createdAt'
+                         ]) &&
+                         isValidQuizResult(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(resultId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /suggested_phrases/{phraseId} {
+        allow get: if isValidId(phraseId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(phraseId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'hangul', 'romanization', 'english',
+                           'bengali', 'category', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'hangul', 'romanization', 'english',
+                           'bengali', 'category', 'createdAt'
+                         ]) &&
+                         isValidSuggestedPhrase(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(phraseId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

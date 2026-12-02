@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">HangulMate</string>
+    <string name="tagline">Korean Language &amp; Cultural Survival Companion</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_missions">Missions</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_dictionary">Dictionary</string>
+    <string name="nav_ai_social">AI &amp; Social</string>
+    <string name="pipa_notice">PIPA Compliant: Voice inputs are processed in real time and never permanently stored without your consent.</string>
+    <string name="streak_reminder_title">HangulMate Daily Streak</string>
+    <string name="streak_reminder_body">🔥 Keep your HangulMate streak alive! Practice 5 minutes of Korean survival phrases today.</string>
+    <string name="no_phrases_found">No survival phrases found</string>
+    <string name="suggest_word">Suggest Word</string>
+    <string name="review_weaknesses">Review My Weaknesses</string>
+    <string name="campus_etiquette_tip">Campus Etiquette Tip</string>
+    <string name="network_reconnecting">Network re-connecting… message buffered</string>
+</resources>

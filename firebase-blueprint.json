@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized HangulMate administrator registry used for role-based access control.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the administrator." },
+        "email": { "type": "string", "description": "Verified administrator email." },
+        "displayName": { "type": "string", "description": "Administrator display name." },
+        "role": { "type": "string", "enum": ["ADMIN"], "description": "Administrator role." },
+        "grantedBy": { "type": "string", "description": "UID or bootstrap origin that granted admin role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "role",
+        "grantedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated HangulMate learner profile, account status, login metadata, XP, streak, DNA score, and progress counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "email": { "type": "string", "description": "Authenticated user email address." },
+        "displayName": { "type": "string", "description": "Learner display name." },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"], "description": "Account RBAC role." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "DEACTIVATED"], "description": "Account lifecycle status." },
+        "nativeLanguage": { "type": "string", "enum": ["EN", "BN"], "description": "Preferred translation UI focus." },
+        "xpPoints": { "type": "integer", "description": "Total accumulated XP points." },
+        "dailyStreak": { "type": "integer", "description": "Current consecutive study day streak." },
+        "dailyGoalXp": { "type": "integer", "description": "Daily XP study target." },
+        "lastStudyDayKst": { "type": "string", "description": "Last study date in Asia/Seoul YYYY-MM-DD format." },
+        "dnaScore": { "type": "integer", "description": "Mistake DNA mastery percentage (0-100)." },
+        "biometricEnabled": { "type": "boolean", "description": "Whether biometric quick-lock is enabled." },
+        "reminderEnabled": { "type": "boolean", "description": "Whether 24h daily streak reminders are enabled." },
+        "completedMissionsCount": { "type": "integer", "description": "Completed Korea Survival Missions count." },
+        "masteredFlashcardsCount": { "type": "integer", "description": "Mastered SRS flashcards count." },
+        "quizzesCompletedCount": { "type": "integer", "description": "Completed Quiz Arena & Mistake DNA sessions count." },
+        "registrationDate": { "type": "string", "format": "date-time", "description": "Immutable registration server timestamp." },
+        "lastLoginAt": { "type": "string", "format": "date-time", "description": "Last Firebase Auth sign-in server timestamp." },
+        "lastActivityAt": { "type": "string", "format": "date-time", "description": "Last learning activity server timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "role",
+        "accountStatus",
+        "nativeLanguage",
+        "xpPoints",
+        "dailyStreak",
+        "dailyGoalXp",
+        "lastStudyDayKst",
+        "dnaScore",
+        "biometricEnabled",
+        "reminderEnabled",
+        "registrationDate",
+        "lastLoginAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FlashcardProgress": {
+      "title": "FlashcardProgress",
+      "description": "Spaced Repetition System (SRS) scheduling state for a phrase.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phraseId": { "type": "string" },
+        "repetitions": { "type": "integer" },
+        "intervalDays": { "type": "integer" },
+        "easeFactor": { "type": "number" },
+        "lastRating": { "type": "string", "enum": ["HARD", "GOOD", "EASY", "NEW"] },
+        "nextReviewEpochMs": { "type": "integer" },
+        "mastered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "phraseId",
+        "repetitions",
+        "intervalDays",
+        "easeFactor",
+        "lastRating",
+        "nextReviewEpochMs",
+        "mastered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MistakeRecord": {
+      "title": "MistakeRecord",
+      "description": "Tracked learner weakness item in My Mistake DNA.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "phraseId": { "type": "string" },
+        "hangul": { "type": "string" },
+        "english": { "type": "string" },
+        "bengali": { "type": "string" },
+        "category": { "type": "string", "enum": ["HONORIFICS", "PARTICLES", "SURVIVAL", "NUMBERS"] },
+        "errorCount": { "type": "integer" },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "phraseId",
+        "hangul",
+        "english",
+        "bengali",
+        "category",
+        "errorCount",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MissionProgress": {
+      "title": "MissionProgress",
+      "description": "Completion progress for a Korea Survival Mission.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "missionId": { "type": "string" },
+        "completedSteps": { "type": "integer" },
+        "totalSteps": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "missionId",
+        "completedSteps",
+        "totalSteps",
+        "completed",
+        "xpEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Immutable log of a completed Quiz Arena or Mistake DNA review session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizType": { "type": "string", "enum": ["DAILY_ARENA", "MISTAKE_DNA"] },
+        "scorePercent": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "quizType",
+        "scorePercent",
+        "correctCount",
+        "totalQuestions",
+        "xpEarned",
+        "createdAt"
+      ]
+    },
+    "SuggestedPhrase": {
+      "title": "SuggestedPhrase",
+      "description": "User-contributed trilingual survival phrase synced from Dictionary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hangul": { "type": "string" },
+        "romanization": { "type": "string" },
+        "english": { "type": "string" },
+        "bengali": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "hangul",
+        "romanization",
+        "english",
+        "bengali",
+        "category",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator role registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user HangulMate profile, account status, login tracking, streak, XP, and settings."
+    },
+    "/users/{userId}/flashcard_progress/{phraseId}": {
+      "schema": { "$ref": "#/entities/FlashcardProgress" },
+      "description": "Per-user SRS flashcard scheduling progress."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeRecord" },
+      "description": "Per-user Mistake DNA adaptive weakness records."
+    },
+    "/users/{userId}/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/MissionProgress" },
+      "description": "Per-user Korea Survival Mission progress."
+    },
+    "/users/{userId}/quiz_results/{resultId}": {
+      "schema": { "$ref": "#/entities/QuizResult" },
+      "description": "Per-user quiz completion history."
+    },
+    "/users/{userId}/suggested_phrases/{phraseId}": {
+      "schema": { "$ref": "#/entities/SuggestedPhrase" },
+      "description": "Per-user custom dictionary entries."
+    }
+  }
+}
