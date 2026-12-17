@@ -1,6 +1,6 @@
 <<<<<<< HEAD
 <div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://appsenjoy.com/f/jVc7tCJKYE/hangulmate-1-0" />
+<img width="1000" height="400" alt="GHBanner" src="https://appsenjoy.com/f/jVc7tCJKYE/hangulmate-1-0" />
 </div>
 
 
